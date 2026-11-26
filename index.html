@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personalizador 3D — Árvore de Nomes de Família</title>
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Biblioteca de compactação ZIP e geração nativa de arquivos .3MF -->
+    <script src="./vendor/fflate.js"></script>
+
+    <!-- Configuração de módulos para Three.js local e offline -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "./vendor/three.module.js",
+            "three/addons/": "./vendor/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <div id="app-container">
+        <!-- BARRA LATERAL (CONTROLES E PERSONALIZAÇÃO) -->
+        <aside id="sidebar">
+            <header class="sidebar-header">
+                <div class="logo-badge">🎄</div>
+                <div class="title-box">
+                    <h1>Family Print 3D</h1>
+                    <p>Árvore de Nomes & Impressão Multi-Plates</p>
+                </div>
+            </header>
+
+            <div class="sidebar-content">
+                <!-- 1. NOMES DA FAMÍLIA -->
+                <section class="card">
+                    <div class="card-title">
+                        <span>1. Nomes da Família</span>
+                        <span class="badge" id="names-count-badge">4 Nomes</span>
+                    </div>
+
+                    <div class="names-list" id="names-container">
+                        <!-- Gerado dinamicamente pelo JavaScript -->
+                    </div>
+
+                    <button type="button" class="btn-add-name" id="btn-add-name">
+                        <span>+ Adicionar Nome</span>
+                    </button>
+
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="check-uppercase" checked>
+                        <span>Converter para MAIÚSCULAS automaticamente</span>
+                    </label>
+                </section>
+
+                <!-- 2. TAMANHO FINAL (ALTURA) -->
+                <section class="card">
+                    <div class="card-title">
+                        <span>2. Tamanho Final do Produto</span>
+                        <span class="badge">Eixo Y</span>
+                    </div>
+
+                    <div class="preset-buttons">
+                        <button type="button" class="preset-btn" data-size="130">
+                            <span class="size-num">13 cm</span>
+                            <span class="size-desc">Pequeno</span>
+                        </button>
+                        <button type="button" class="preset-btn active" data-size="150">
+                            <span class="size-num">15 cm</span>
+                            <span class="size-desc">Padrão</span>
+                        </button>
+                        <button type="button" class="preset-btn" data-size="220">
+                            <span class="size-num">22 cm</span>
+                            <span class="size-desc">Grande</span>
+                        </button>
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>Altura Personalizada</span>
+                            <span class="val-tag" id="label-height">150 mm (15.0 cm)</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-height" min="80" max="280" value="150" step="5">
+                    </div>
+
+                    <div class="slider-group">
+                        <div class="slider-label">
+                            <span>Espessura (Profundidade Z)</span>
+                            <span class="val-tag" id="label-thickness">8.0 mm</span>
+                        </div>
+                        <input type="range" class="range-slider" id="slider-thickness" min="4" max="15" value="8" step="1">
+                    </div>
+
+                    <!-- Resumo de Medidas Reais -->
+                    <div class="metrics-box">
+                        <div class="metric-item">
+                            <div class="metric-val" id="metric-h">15.0 cm</div>
+                            <div class="metric-lbl">Altura Total</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-val" id="metric-w">10.2 cm</div>
+                            <div class="metric-lbl">Largura Base</div>
+                        </div>
+                        <div class="metric-item">
+                            <div class="metric-val" id="metric-t">8.0 mm</div>
+                            <div class="metric-lbl">Espessura Z</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. CONFIGURAÇÃO DAS PLATES (MESAS) -->
+                <section class="card">
+                    <div class="card-title">
+                        <span>3. Mesa de Impressão (Plates)</span>
+                        <span class="badge">Fatiador</span>
+                    </div>
+
+                    <label style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: block;">Tamanho da Mesa da sua Impressora:</label>
+                    <select class="select-box" id="select-plate-size">
+                        <option value="256" selected>Bambu Lab A1 / P1 / X1 (256 × 256 mm)</option>
+                        <option value="220">Creality Ender 3 / K1 / V3 (220 × 220 mm)</option>
+                        <option value="180">Bambu A1 Mini / Prusa Mini (180 × 180 mm)</option>
+                        <option value="250">Prusa MK3 / MK4 (250 × 210 mm)</option>
+                        <option value="300">Impressora Grande (300 × 300 mm)</option>
+                    </select>
+
+                    <div class="plate-status-badge" id="plate-fit-status">
+                        <span>✅</span>
+                        <span>Todas as peças cabem confortavelmente na mesa!</span>
+                    </div>
+                </section>
+
+                <!-- 4. CORES DAS PLATES -->
+                <section class="card">
+                    <div class="card-title">
+                        <span>4. Cores dos Filamentos</span>
+                    </div>
+
+                    <div class="color-pickers-grid">
+                        <div class="color-item">
+                            <label>Plate 1 (Verde)</label>
+                            <div class="color-input-wrapper">
+                                <input type="color" id="color-plate1" value="#1e7e34">
+                            </div>
+                        </div>
+                        <div class="color-item">
+                            <label>Plate 2 (Vermelho)</label>
+                            <div class="color-input-wrapper">
+                                <input type="color" id="color-plate2" value="#c82333">
+                            </div>
+                        </div>
+                        <div class="color-item">
+                            <label>Estrela (Ouro)</label>
+                            <div class="color-input-wrapper">
+                                <input type="color" id="color-star" value="#ffb300">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. EXPORTAÇÃO 3MF, ZIP E STL -->
+                <section class="card">
+                    <div class="card-title">
+                        <span>5. Exportar Arquivos Prontos</span>
+                        <span class="badge" style="background: rgba(0, 174, 66, 0.2); color: #00e676;">3MF & STL</span>
+                    </div>
+
+                    <div class="export-group">
+                        <!-- ARQUIVO ÚNICO COM TODAS AS PLATES (PRIMEIROS MODOS) -->
+                        <button type="button" class="btn-export primary btn-featured" id="btn-export-3mf">
+                            <span>🔥 Baixar Arquivo Único .3MF (3 Plates Prontas)</span>
+                        </button>
+                        <button type="button" class="btn-export secondary" id="btn-export-zip">
+                            <span>📦 Baixar Pacote Completo .ZIP (Todas em STL)</span>
+                        </button>
+
+                        <div style="font-size: 11px; font-weight: 700; color: var(--text-subtle); text-transform: uppercase; margin: 6px 0 2px 2px;">Ou baixar mesas individuais:</div>
+
+                        <button type="button" class="btn-export primary" id="btn-export-p1">
+                            <span>📥 Baixar STL — Plate 1 (Verde)</span>
+                        </button>
+                        <button type="button" class="btn-export primary" style="background: #c62828;" id="btn-export-p2">
+                            <span>📥 Baixar STL — Plate 2 (Vermelho)</span>
+                        </button>
+                        <button type="button" class="btn-export primary" style="background: #d49000;" id="btn-export-p3">
+                            <span>⭐ Baixar STL — Plate 3 (Estrela Dourada)</span>
+                        </button>
+                        <button type="button" class="btn-export secondary" id="btn-export-assembled">
+                            <span>📐 Baixar STL — Modelo Montado Completo</span>
+                        </button>
+                        <button type="button" class="btn-export scad" id="btn-open-scad-modal">
+                            <span>📜 Ver / Baixar Código OpenSCAD (.scad)</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </aside>
+
+        <!-- ÁREA CENTRAL: VISUALIZADOR 3D (THREE.JS) -->
+        <main id="viewport-area">
+            <!-- Barra Superior Flutuante (Tabs de Modo de Visualização) -->
+            <div class="floating-topbar">
+                <button type="button" class="view-tab active" data-view="assemble">
+                    <span>🎄 Montado</span>
+                </button>
+                <div class="tab-divider"></div>
+                <button type="button" class="view-tab" data-view="plate1">
+                    <span>🖨️ Plate 1 (Verde)</span>
+                </button>
+                <button type="button" class="view-tab" data-view="plate2">
+                    <span>🖨️ Plate 2 (Vermelho)</span>
+                </button>
+                <button type="button" class="view-tab" data-view="plate3">
+                    <span>⭐ Plate 3 (Estrela)</span>
+                </button>
+                <button type="button" class="view-tab" data-view="both">
+                    <span>📑 Todas as Plates</span>
+                </button>
+                <div class="tab-divider"></div>
+                <button type="button" class="view-tab" data-view="single">
+                    <span>📦 Mesa Única</span>
+                </button>
+            </div>
+
+            <!-- Canvas 3D -->
+            <div id="canvas-container"></div>
+
+            <!-- Controles de Câmera Rápidos -->
+            <div class="floating-cam-controls">
+                <button type="button" class="cam-btn" id="btn-cam-reset" title="Restaurar Câmera">🔄</button>
+                <button type="button" class="cam-btn" id="btn-cam-top" title="Visão Superior (Mesa)">📐</button>
+                <button type="button" class="cam-btn" id="btn-cam-front" title="Visão Frontal">👁️</button>
+            </div>
+
+            <!-- Dicas de Navegação -->
+            <div class="viewport-hint">
+                <span>🖱️ Botão Esquerdo: Girar 3D</span>
+                <span>🖱️ Scroll: Zoom</span>
+                <span>🖱️ Botão Direito: Mover</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL OPENSCAD -->
+    <div class="modal-overlay" id="scad-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Código OpenSCAD Parametrizado</h3>
+                <button type="button" class="btn-icon" id="btn-close-scad-modal">✕</button>
+            </div>
+            <div class="modal-body">
+                <textarea class="scad-textarea" id="scad-code-area" readonly></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-export secondary" id="btn-copy-scad">📋 Copiar Código</button>
+                <button type="button" class="btn-export primary" id="btn-download-scad">💾 Baixar Arquivo .scad</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Principal -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
